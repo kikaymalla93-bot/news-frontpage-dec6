@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Entrypoint: write the front-page image to /output/entry.png.
+"""Entrypoint: write the front-page image to the output folder.
 
 Renders the page with render_image.py (PIL only, no network) and
-copies the result to /output/entry.png.
+writes the result straight to MAKEFUN_OUTPUT_DIR (default /output).
+Nothing is written next to this file: the repository is read-only
+when graded, so saving beside the script would fail there.
 """
 import hashlib
 import os
-import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,21 +26,21 @@ def sha256(path):
 
 
 def main():
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "entry.png")
     img = render_image.build()
-    local = os.path.join(HERE, "entry.png")
-    img.save(local, "PNG", optimize=True)
-    os.makedirs("/output", exist_ok=True)
-    shutil.copyfile(local, "/output/entry.png")
-    size = os.path.getsize("/output/entry.png")
+    img.save(out, "PNG", optimize=True)
+    size = os.path.getsize(out)
     assert img.size == (1024, 1024), img.size
     assert size <= MAX_BYTES, size
     # Re-open the written file: the gate reads the file, not memory.
     from PIL import Image
-    with Image.open("/output/entry.png") as check:
+    with Image.open(out) as check:
         assert check.format == "PNG", check.format
         assert check.size == (1024, 1024), check.size
-    print("/output/entry.png", img.size, size, "bytes",
-          "sha256", sha256("/output/entry.png"))
+    print(out, img.size, size, "bytes",
+          "sha256", sha256(out))
 
 
 if __name__ == "__main__":
